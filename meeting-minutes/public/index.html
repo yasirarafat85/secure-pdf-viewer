@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>মিটিং মিনিটস</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#e3e6ec;--brand:#2f5bea;--bad:#d92d20}
+  @media(prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1a1f2a;--ink:#e8ebf2;--mute:#9aa4b5;--line:#2a3140;--brand:#6c8cff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Noto Sans Bengali","Kalpurush",sans-serif}
+  main{max-width:860px;margin:0 auto;padding:16px}
+  h1{font-size:22px;margin:8px 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 12px}
+  label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+  input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit}
+  textarea{min-height:90px;resize:vertical}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}}
+  button{padding:10px 16px;border:0;border-radius:8px;background:var(--brand);color:#fff;font:inherit;cursor:pointer}
+  button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  #rec.on{background:var(--bad)}
+  #status{color:var(--mute);font-size:14px}
+  .err{color:var(--bad)}
+  #out h3{margin:18px 0 6px;font-size:16px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  #out table{width:100%;border-collapse:collapse}
+  #out th,#out td{border:1px solid var(--line);padding:6px 8px;text-align:left;font-size:15px}
+  .hide{display:none}
+  @media print{body{background:#fff;color:#000}.noprint,.card:not(#outCard){display:none!important}#outCard{border:0}}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="noprint">🗒️ মিটিং মিনিটস জেনারেটর</h1>
+
+  <section class="card">
+    <h2>১. মিটিংয়ের তথ্য</h2>
+    <div class="grid">
+      <div><label>শিরোনাম</label><input id="title" placeholder="যেমন: Q4 Sprint Planning"></div>
+      <div><label>তারিখ</label><input id="date" type="date"></div>
+    </div>
+    <label>অংশগ্রহণকারী (কমা দিয়ে)</label>
+    <input id="attendees" placeholder="রহিম (PM), Karim (Dev), সুমি (QA)">
+    <label>এজেন্ডা</label>
+    <textarea id="agenda"></textarea>
+    <label>বিশেষ শব্দ/নাম (বানান ঠিক রাখতে)</label>
+    <input id="glossary" placeholder="Jira, Kubernetes, প্রজেক্ট আলফা">
+  </section>
+
+  <section class="card">
+    <h2>২. অডিও</h2>
+    <div class="row">
+      <button id="rec">🎙️ রেকর্ড শুরু</button>
+      <span id="timer">00:00</span>
+      <span>অথবা</span>
+      <input id="file" type="file" accept="audio/*,video/*" style="width:auto">
+    </div>
+    <audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>
+    <div class="row">
+      <button id="go" disabled>✨ মিনিটস তৈরি করুন</button>
+      <span id="status"></span>
+    </div>
+  </section>
+
+  <section class="card hide" id="trCard">
+    <h2>ট্রান্সক্রিপ্ট (ভুল থাকলে ঠিক করে আবার তৈরি করতে পারেন)</h2>
+    <textarea id="transcript" style="min-height:200px"></textarea>
+    <div class="row"><button id="regen" class="sec">🔁 এডিটেড ট্রান্সক্রিপ্ট থেকে আবার মিনিটস</button></div>
+  </section>
+
+  <section class="card hide" id="outCard">
+    <div class="row noprint" style="margin:0 0 8px">
+      <button id="print">PDF / প্রিন্ট</button>
+      <button id="copy" class="sec">কপি (Markdown)</button>
+      <button id="dl" class="sec">ডাউনলোড .md</button>
+    </div>
+    <div id="out"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let blob = null, lastMinutes = null, mr, chunks = [], t0, tick;
+$("date").valueAsDate = new Date();
+
+const setStatus = (m, err) => { $("status").textContent = m; $("status").className = err ? "err" : ""; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function setBlob(b) {
+  blob = b; $("go").disabled = !b;
+  $("player").src = URL.createObjectURL(b); $("player").classList.remove("hide");
+}
+$("file").onchange = (e) => e.target.files[0] && setBlob(e.target.files[0]);
+
+$("rec").onclick = async () => {
+  if (mr && mr.state === "recording") { mr.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mr = new MediaRecorder(stream); chunks = [];
+    mr.ondataavailable = (e) => chunks.push(e.data);
+    mr.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop()); clearInterval(tick);
+      $("rec").textContent = "🎙️ আবার রেকর্ড"; $("rec").classList.remove("on");
+      setBlob(new File(chunks, "meeting.webm", { type: mr.mimeType }));
+    };
+    mr.start(); t0 = Date.now();
+    $("rec").textContent = "⏹ থামান"; $("rec").classList.add("on");
+    tick = setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    }, 500);
+  } catch (e) { setStatus("মাইক্রোফোন অ্যাক্সেস পাওয়া যায়নি: " + e.message, true); }
+};
+
+const meta = () => ({ title: $("title").value, date: $("date").value, attendees: $("attendees").value, agenda: $("agenda").value });
+
+async function genMinutes(transcript) {
+  setStatus("মিনিটস তৈরি হচ্ছে…");
+  const r = await fetch("/api/minutes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ transcript, meta: meta() }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error);
+  lastMinutes = j; render(j); setStatus("সম্পন্ন ✅");
+}
+
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  try {
+    setStatus("ট্রান্সক্রিপশন হচ্ছে… (লম্বা মিটিংয়ে কয়েক মিনিট লাগতে পারে)");
+    const fd = new FormData(); fd.append("audio", blob); fd.append("glossary", $("glossary").value);
+    const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    $("transcript").value = j.transcript; $("trCard").classList.remove("hide");
+    await genMinutes(j.transcript);
+  } catch (e) { setStatus("ত্রুটি: " + e.message, true); }
+  $("go").disabled = false;
+};
+$("regen").onclick = async () => { try { await genMinutes($("transcript").value); } catch (e) { setStatus("ত্রুটি: " + e.message, true); } };
+
+function render(m) {
+  const t = meta(), list = (a) => a?.length ? "<ul>" + a.map((x) => `<li>${esc(x)}</li>`).join("") + "</ul>" : "<p>—</p>";
+  $("out").innerHTML = `
+    <h2>${esc(t.title || "মিটিং মিনিটস")}</h2>
+    <p>তারিখ: ${esc(t.date)} · অংশগ্রহণকারী: ${esc(t.attendees) || "—"}</p>
+    <h3>সারাংশ</h3><p>${esc(m.summary)}</p>
+    <h3>আলোচিত বিষয়</h3>${(m.topics || []).map((x) => `<b>${esc(x.title)}</b>${list(x.points)}`).join("") || "<p>—</p>"}
+    <h3>সিদ্ধান্ত</h3>${list(m.decisions)}
+    <h3>অ্যাকশন আইটেম</h3>
+    <table><tr><th>কাজ</th><th>দায়িত্বে</th><th>সময়সীমা</th></tr>
+    ${(m.action_items || []).map((a) => `<tr><td>${esc(a.task)}</td><td>${esc(a.owner) || "—"}</td><td>${esc(a.due) || "—"}</td></tr>`).join("")}</table>
+    <h3>অমীমাংসিত প্রশ্ন</h3>${list(m.open_questions)}`;
+  $("outCard").classList.remove("hide");
+}
+
+function toMd(m) {
+  const t = meta(), L = (a) => (a || []).map((x) => "- " + x).join("\n") || "—";
+  return `# ${t.title || "মিটিং মিনিটস"}\nতারিখ: ${t.date}\nঅংশগ্রহণকারী: ${t.attendees}\n\n## সারাংশ\n${m.summary}\n\n## আলোচিত বিষয়\n` +
+    (m.topics || []).map((x) => `### ${x.title}\n${L(x.points)}`).join("\n\n") +
+    `\n\n## সিদ্ধান্ত\n${L(m.decisions)}\n\n## অ্যাকশন আইটেম\n| কাজ | দায়িত্বে | সময়সীমা |\n|---|---|---|\n` +
+    (m.action_items || []).map((a) => `| ${a.task} | ${a.owner || "—"} | ${a.due || "—"} |`).join("\n") +
+    `\n\n## অমীমাংসিত প্রশ্ন\n${L(m.open_questions)}\n`;
+}
+$("print").onclick = () => window.print();
+$("copy").onclick = () => navigator.clipboard.writeText(toMd(lastMinutes)).then(() => setStatus("কপি হয়েছে"));
+$("dl").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([toMd(lastMinutes)], { type: "text/markdown" }));
+  a.download = "minutes.md"; a.click();
+};
+</script>
+</body>
+</html>
