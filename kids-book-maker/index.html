@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>শিশুদের বই মেকার</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="A Bengali-language tool for making printable kids' books and worksheets as A4 PDFs. Add alphabet tracing, counting, maths, colouring and story pages, upload pictures, and print to PDF. Looks like a three-panel page editor with a live A4 preview. Also known as a worksheet maker or children's book builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;600;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;700&family=Noto+Serif+Bengali:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#e8590c;--font:'Baloo Da 2','Hind Siliguri','Noto Sans Bengali',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif;background:#e9ecef;color:#212529;display:grid;grid-template-columns:270px 1fr 330px;grid-template-rows:auto 1fr;height:100vh;font-size:14px}
+header{grid-column:1/-1;background:#fff;border-bottom:1px solid #dee2e6;padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 10px 0 0;color:var(--accent)}
+button,select,input,textarea{font:inherit}
+.btn{border:1px solid #ced4da;background:#fff;border-radius:8px;padding:6px 11px;cursor:pointer;color:#212529}
+.btn:hover{background:#f1f3f5}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.pri:hover{filter:brightness(.93)}
+.btn.sm{padding:3px 8px;font-size:13px}
+.btn.danger{color:#c92a2a}
+header label{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:#495057}
+aside,.panel{background:#fff;overflow:auto;padding:12px}
+aside{border-right:1px solid #dee2e6}
+.panel{border-left:1px solid #dee2e6}
+h3{margin:14px 0 6px;font-size:13px;color:#868e96;font-weight:600;letter-spacing:.02em}
+h3:first-child{margin-top:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gen{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#list{list-style:none;margin:6px 0;padding:0}
+#list li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+#list li:hover{background:#f8f9fa}
+#list li.on{background:#fff4e6;border-color:var(--accent)}
+#list .n{width:22px;color:#adb5bd;font-size:12px;text-align:right}
+#list .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .k{font-size:11px;color:#868e96;background:#f1f3f5;border-radius:6px;padding:1px 6px}
+main{overflow:auto;background:#ced4da}
+#pages{zoom:.62;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px 0 60px}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:12.5px;color:#495057;margin-bottom:3px}
+.f input[type=text],.f input[type=number],.f select,.f textarea{width:100%;padding:6px 8px;border:1px solid #ced4da;border-radius:8px;background:#fff}
+.f textarea{min-height:110px;resize:vertical}
+.f.ck label{display:flex;gap:8px;align-items:center;font-size:14px;color:#212529;margin:0}
+.thumb{display:flex;gap:8px;align-items:center;margin-top:6px}
+.thumb img{height:52px;border:1px solid #dee2e6;border-radius:6px;background:#fff}
+.hint{font-size:12px;color:#868e96;line-height:1.6}
+.empty{color:#868e96;padding:20px 4px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#212529;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+#toast.on{opacity:1}
+
+/* ---------- A4 page ---------- */
+.pg{width:210mm;height:296mm;background:#fff;position:relative;padding:14mm 14mm 17mm;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.25);flex:none;font-family:var(--font);display:flex;flex-direction:column;color:#222}
+.pg>*{flex:none}
+.pg.sel{outline:6px solid #4c6ef5}
+.pg .hd{font-size:9mm;font-weight:800;color:var(--accent);margin-bottom:3mm;line-height:1.2}
+.pg .nm{display:flex;justify-content:space-between;font-size:5mm;color:#555;margin-bottom:4mm}
+.pg .nm span{flex:1}
+.pg svg.tr{width:100%;height:auto;display:block;margin:.6mm 0}
+.pg svg text{font-family:var(--font)}
+.g1{stroke:#c9d1d9;stroke-width:.3}
+.g2{stroke:#c9d1d9;stroke-width:.3;stroke-dasharray:1.5 1.5}
+.pg .top{display:grid;grid-template-columns:1fr 1fr;gap:6mm;height:62mm;align-items:center;margin-bottom:3mm}
+.pg svg.bigL{width:100%;height:100%}
+.pg .picbox{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:.6mm dashed var(--accent);border-radius:6mm;padding:3mm;min-height:0}
+.pg .picbox img{max-width:100%;max-height:44mm;object-fit:contain;min-height:0}
+.pg .wd{font-size:10mm;font-weight:800;margin-top:2mm}
+.pg .ph{color:#adb5bd;font-size:5mm;border:.3mm dashed #ced4da;border-radius:4mm;padding:8mm 10mm;text-align:center}
+.pg .nw{display:flex;align-items:center;justify-content:center;font-size:18mm;font-weight:800;color:#444;border:.6mm dashed var(--accent);border-radius:6mm}
+.pg .items{display:flex;flex-wrap:wrap;gap:3mm;justify-content:center;align-content:center;height:82mm;border:.5mm dashed #ced4da;border-radius:5mm;padding:3mm;margin:2mm 0 3mm}
+.pg .items img{object-fit:contain}
+.pg .cimg{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.pg .cimg img{max-width:100%;max-height:100%;object-fit:contain}
+.pg .cap{text-align:center;font-size:7mm;font-weight:600;margin-top:3mm}
+.pg .sty{font-size:6mm;line-height:1.65;white-space:pre-wrap;margin-top:5mm}
+.pg .mg{display:grid;gap:0 8mm;flex:1 1 auto;min-height:0;align-content:stretch}
+.pg .pr{display:flex;align-items:center;gap:2mm;font-weight:600;white-space:nowrap}
+.pg .pr .no{color:#adb5bd;font-size:.6em;width:9mm}
+.pg .pr .bl{display:inline-block;width:22mm;border-bottom:.45mm solid #333;height:1em;margin-left:1mm}
+.pg .pr b{color:var(--accent);margin-left:1mm}
+.pg .ft{position:absolute;left:14mm;right:14mm;bottom:6mm;display:flex;justify-content:space-between;font-size:3.6mm;color:#8a949e}
+.pg .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34mm;font-weight:800;color:rgba(0,0,0,.07);transform:rotate(-30deg);pointer-events:none;white-space:nowrap;z-index:5}
+.pg.cover::before{content:"";position:absolute;inset:8mm;border:2.2mm solid var(--accent);border-radius:9mm;pointer-events:none}
+.pg.cover{padding:20mm;align-items:center;text-align:center}
+.pg.cover .ct{font-size:21mm;font-weight:800;color:var(--accent);line-height:1.15;margin-top:8mm}
+.pg.cover .cs{font-size:10mm;font-weight:600;margin-top:4mm;color:#444}
+.pg.cover .cimg{width:100%;margin:8mm 0}
+.pg.cover .ca{font-size:7mm;font-weight:700;background:var(--accent);color:#fff;border-radius:99px;padding:1.5mm 9mm;margin-bottom:6mm}
+
+@media (max-width:1000px){
+ body{display:block;height:auto}
+ aside,.panel{border:0}
+ main{height:70vh}
+}
+@media print{
+ @page{size:A4;margin:0}
+ html,body{height:auto;background:#fff;display:block;font-size:12pt}
+ header,aside,.panel,#toast{display:none!important}
+ main{overflow:visible;background:#fff}
+ #pages{zoom:1;display:block;padding:0;gap:0}
+ .pg{box-shadow:none;outline:none!important;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .pg:last-child{break-after:auto;page-break-after:auto}
+ .pg .ph{visibility:hidden}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 শিশুদের বই মেকার</h1>
+  <button class="btn pri" id="bPrint">🖨️ PDF / প্রিন্ট</button>
+  <button class="btn" id="bBulk">🖼️ একসাথে ছবি বসাও</button>
+  <button class="btn" id="bSave">💾 প্রজেক্ট সেভ</button>
+  <button class="btn" id="bLoad">📂 প্রজেক্ট খোলো</button>
+  <button class="btn danger" id="bNew">নতুন বই</button>
+  <label>জুম <input type="range" id="zoom" min="35" max="100" value="62"></label>
+  <input type="file" id="fBulk" accept="image/*" multiple hidden>
+  <input type="file" id="fLoad" accept=".json,application/json" hidden>
+</header>
+
+<aside>
+  <h3>নতুন পাতা যোগ করো</h3>
+  <div class="row">
+    <select id="addType" style="flex:1;padding:6px;border-radius:8px;border:1px solid #ced4da">
+      <option value="cover">কভার</option>
+      <option value="letter">বর্ণ ট্রেসিং</option>
+      <option value="count">গণনা ও সংখ্যা লেখা</option>
+      <option value="math">অঙ্ক (যোগ/বিয়োগ)</option>
+      <option value="color">কালারিং পাতা</option>
+      <option value="story">গল্পের পাতা</option>
+      <option value="lines">লেখার পাতা</option>
+    </select>
+    <button class="btn pri" id="bAdd">+ যোগ</button>
+  </div>
+
+  <h3>এক ক্লিকে প্যাক</h3>
+  <div class="gen">
+    <button class="btn sm" data-gen="vowel">স্বরবর্ণ (১১)</button>
+    <button class="btn sm" data-gen="cons">ব্যঞ্জনবর্ণ (৩৯)</button>
+    <button class="btn sm" data-gen="nums">সংখ্যা ১–২০</button>
+    <button class="btn sm" data-gen="math">অঙ্ক প্যাক (৫)</button>
+  </div>
+
+  <h3>পাতার তালিকা</h3>
+  <ul id="list"></ul>
+  <div class="row" id="ctl">
+    <button class="btn sm" data-act="up">↑</button>
+    <button class="btn sm" data-act="down">↓</button>
+    <button class="btn sm" data-act="dup">কপি</button>
+    <button class="btn sm danger" data-act="del">মুছো</button>
+  </div>
+  <p class="hint" style="margin-top:18px">
+    <b>PDF বানানোর নিয়ম:</b><br>
+    ১) "PDF / প্রিন্ট" চাপুন<br>
+    ২) Destination: <b>Save as PDF</b><br>
+    ৩) Paper: A4, Margins: <b>None</b><br>
+    ৪) <b>Background graphics</b> টিক দিন<br>
+    ৫) Save চাপুন
+  </p>
+</aside>
+
+<main><div id="pages"></div></main>
+
+<div class="panel">
+  <h3>বইয়ের সেটিংস</h3>
+  <div class="f"><label>বইয়ের নাম (ফাইলের নাম)</label><input type="text" id="sTitle"></div>
+  <div class="f"><label>আপনার ব্র্যান্ড / পেজের নাম (প্রতি পাতার নিচে)</label><input type="text" id="sBrand" placeholder="যেমন: আমার শিশুশিক্ষা"></div>
+  <div class="row" style="margin-bottom:10px">
+    <div class="f" style="flex:1;margin:0"><label>মূল রং</label><input type="color" id="sAccent" style="width:100%;height:34px"></div>
+    <div class="f" style="flex:2;margin:0"><label>ফন্ট</label>
+      <select id="sFont">
+        <option value="'Baloo Da 2','Hind Siliguri',sans-serif">Baloo Da 2 (গোল, শিশুসুলভ)</option>
+        <option value="'Hind Siliguri','Noto Sans Bengali',sans-serif">Hind Siliguri</option>
+        <option value="'Noto Sans Bengali',sans-serif">Noto Sans Bengali</option>
+        <option value="'Noto Serif Bengali',serif">Noto Serif Bengali</option>
+      </select></div>
+  </div>
+  <div class="f ck"><label><input type="checkbox" id="sNums"> পাতা নম্বর দেখাও</label></div>
+  <div class="f ck"><label><input type="checkbox" id="sWm"> নমুনা (Sample) ওয়াটারমার্ক</label></div>
+  <div class="f"><label>ওয়াটারমার্কের লেখা</label><input type="text" id="sWmText"></div>
+
+  <h3 id="edTitle">পাতা সম্পাদনা</h3>
+  <div id="form"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const NW=['','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়','দশ','এগারো','বারো','তেরো','চৌদ্দ','পনেরো','ষোলো','সতেরো','আঠারো','উনিশ','বিশ'];
+const VOWELS=[['অ','অজগর'],['আ','আম'],['ই','ইঁদুর'],['ঈ','ঈগল'],['উ','উট'],['ঊ','ঊষা'],['ঋ','ঋষি'],['এ','একতারা'],['ঐ','ঐরাবত'],['ও','ওল'],['ঔ','ঔষধ']];
+const CONS=[['ক','কলা'],['খ','খরগোশ'],['গ','গরু'],['ঘ','ঘড়ি'],['ঙ','রাঙা'],['চ','চাঁদ'],['ছ','ছাতা'],['জ','জাহাজ'],['ঝ','ঝিনুক'],['ঞ','মিঞা'],['ট','টিয়া'],['ঠ','ঠোঙা'],['ড','ডাব'],['ঢ','ঢাক'],['ণ','ঘণ্টা'],['ত','তারা'],['থ','থালা'],['দ','দোয়াত'],['ধ','ধান'],['ন','নৌকা'],['প','পাখি'],['ফ','ফুল'],['ব','বই'],['ভ','ভাত'],['ম','মাছ'],['য','যাঁতা'],['র','রাজা'],['ল','লাটিম'],['শ','শাপলা'],['ষ','ষাঁড়'],['স','সূর্য'],['হ','হাতি'],['ড়','বড়ি'],['ঢ়','আষাঢ়'],['য়','ময়ূর'],['ৎ','উৎসব'],['ং','বাংলা'],['ঃ','দুঃখ'],['ঁ','চাঁদ']];
+const EMOJIS=['🍎','⭐','🎈','🐦','🌸','🐟','🍌','🚗'];
+
+const DEF={
+  cover:()=>({type:'cover',title:'আমার প্রথম বর্ণমালা',subtitle:'ট্রেসিং ও কালারিং বই',age:'বয়স: ৩–৫ বছর',img:''}),
+  letter:()=>({type:'letter',heading:'অক্ষর শিখি',letter:'অ',word:'অজগর',img:''}),
+  count:()=>({type:'count',heading:'গুনি ও লিখি',n:5,emoji:'🍎',img:''}),
+  math:()=>({type:'math',heading:'যোগ করি',op:'+',min:1,max:10,count:20,cols:2,answers:false,seed:1}),
+  color:()=>({type:'color',title:'রং করি',img:'',bw:true,caption:''}),
+  story:()=>({type:'story',title:'',img:'',text:'',size:6}),
+  lines:()=>({type:'lines',heading:'লিখি',note:'নিচের লাইনে সুন্দর করে লেখো',n:9})
+};
+const KIND={cover:'কভার',letter:'বর্ণ',count:'গণনা',math:'অঙ্ক',color:'কালারিং',story:'গল্প',lines:'লেখা'};
+const FIELDS={
+  cover:[['title','শিরোনাম','text'],['subtitle','উপশিরোনাম','text'],['age','বয়স লেবেল','text'],['img','কভারের ছবি','image']],
+  letter:[['heading','পাতার শিরোনাম','text'],['letter','বর্ণ','text'],['word','শব্দ','text'],['img','ছবি','image']],
+  count:[['heading','পাতার শিরোনাম','text'],['n','সংখ্যা (১–২০)','number',1,20],['emoji','ছবি না দিলে ইমোজি','emoji'],['img','গোনার জিনিসের ছবি','image']],
+  math:[['heading','পাতার শিরোনাম','text'],['op','ধরন','select',[['+','যোগ (+)'],['−','বিয়োগ (−)'],['mix','মিশ্র']]],['min','সর্বনিম্ন সংখ্যা','number',0,999],['max','সর্বোচ্চ সংখ্যা','number',1,999],['count','অঙ্কের সংখ্যা','number',2,40],['cols','কলাম','select',[[1,'১টি'],[2,'২টি'],[3,'৩টি']]],['answers','উত্তর দেখাও (শিক্ষকের কপি)','check'],['_reseed','🎲 নতুন প্রশ্ন বানাও','button']],
+  color:[['title','শিরোনাম (খালি রাখা যায়)','text'],['img','ছবি','image'],['bw','ছবি সাদা-কালো ও গাঢ় করো (প্রিন্টের জন্য)','check'],['caption','ছবির নিচের লেখা','text']],
+  story:[['title','শিরোনাম (খালি রাখা যায়)','text'],['img','ছবি','image'],['text','গল্পের লেখা','textarea'],['size','লেখার সাইজ (৪–১০)','number',4,10]],
+  lines:[['heading','পাতার শিরোনাম','text'],['note','নির্দেশনা','text'],['n','লাইন সংখ্যা (১–৯)','number',1,9]]
+};
+const IMG_TYPES=['letter','count','color','story'];
+
+let S=freshBook(), sel=0;
+function freshBook(){return {settings:{title:'আমার বই',brand:'',accent:'#e8590c',font:"'Baloo Da 2','Hind Siliguri',sans-serif",nums:true,wm:false,wmText:'নমুনা'},pages:[DEF.cover(),DEF.letter(),DEF.count(),DEF.math()]}}
+
+/* ---------- SVG helpers ---------- */
+function traceRow(text,o){
+  o=o||{}; const n=o.n||1, step=o.step||24, size=o.size||14;
+  let t='';
+  if(text){for(let i=0;i<n;i++){
+    const x=2+i*step, solid=o.first&&i===0;
+    t+= solid
+      ? `<text x="${x}" y="17" font-size="${size}" fill="#555">${esc(text)}</text>`
+      : `<text x="${x}" y="17" font-size="${size}" fill="none" stroke="#7f8b97" stroke-width=".4" stroke-dasharray="1.1 1.1">${esc(text)}</text>`;
+  }}
+  return `<svg class="tr" viewBox="0 0 182 24"><line class="g1" x1="0" x2="182" y1="3" y2="3"/><line class="g2" x1="0" x2="182" y1="10" y2="10"/><line class="g1" x1="0" x2="182" y1="17" y2="17"/>${t}</svg>`;
+}
+const bigSvg=(txt,size)=>`<svg class="bigL" viewBox="0 0 90 80"><text x="45" y="64" text-anchor="middle" font-size="${size||72}" fill="var(--accent)">${esc(txt)}</text></svg>`;
+const imgTag=(src,extra)=>src?`<img src="${src}" ${extra||''}>`:`<div class="ph">ছবি দিন</div>`;
+
+/* ---------- renderers ---------- */
+function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const R={
+  cover(p){
+    return `<div class="ct">${esc(p.title)}</div><div class="cs">${esc(p.subtitle)}</div>
+      <div class="cimg">${imgTag(p.img)}</div>
+      ${p.age?`<div class="ca">${esc(p.age)}</div>`:''}`;
+  },
+  letter(p){
+    const L=p.letter||'', W=p.word||'';
+    const ws=Math.max(36,[...W].length*9+12), wn=Math.max(1,Math.floor(176/ws));
+    return `<div class="hd">${esc(p.heading)}</div>
+      <div class="top">${bigSvg(L)}<div class="picbox">${imgTag(p.img)}<div class="wd">${esc(W)}</div></div></div>
+      ${traceRow(L,{n:7,first:true})}${traceRow(L,{n:7})}${traceRow(L,{n:7})}
+      ${traceRow(W,{n:wn,step:ws,first:true})}${traceRow(W,{n:wn,step:ws})}${traceRow('')}`;
+  },
+  count(p){
+    const n=Math.max(1,Math.min(20,+p.n||1)), sz=n<=6?36:n<=12?28:22;
+    const one=p.img?`<img src="${p.img}" style="width:${sz}mm;height:${sz}mm">`:`<span style="font-size:${sz*.8}mm;line-height:1.1">${esc(p.emoji||'🍎')}</span>`;
+    return `<div class="hd">${esc(p.heading)}</div>
+      <div class="top">${bigSvg(bn(n),n>9?60:72)}<div class="nw">${NW[n]}</div></div>
+      <div class="items">${one.repeat(n)}</div>
+      ${traceRow(bn(n),{n:7,first:true})}${traceRow(bn(n),{n:7})}${traceRow(bn(n),{n:7})}${traceRow('')}`;
+  },
+  math(p){
+    const r=rng((+p.seed||1)*7919+13), min=Math.max(0,+p.min||0), max=Math.max(min,+p.max||10), cnt=Math.max(2,Math.min(40,+p.count||20)), cols=+p.cols||2;
+    let cells='';
+    for(let i=0;i<cnt;i++){
+      const op=p.op==='mix'?(r()<.5?'+':'−'):p.op;
+      let a=min+Math.floor(r()*(max-min+1)), b=min+Math.floor(r()*(max-min+1));
+      if(op==='−'&&b>a){const t=a;a=b;b=t}
+      const ans=op==='+'?a+b:a-b;
+      cells+=`<div class="pr"><span class="no">${bn(i+1)}.</span>${bn(a)} ${op} ${bn(b)} =${p.answers?`<b>${bn(ans)}</b>`:'<i class="bl"></i>'}</div>`;
+    }
+    const rows=Math.ceil(cnt/cols), fs=rows>12?6:rows>9?7.5:9;
+    return `<div class="hd">${esc(p.heading)}</div>
+      <div class="nm"><span>নাম: ______________________</span><span style="text-align:right">তারিখ: ______________</span></div>
+      <div class="mg" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);font-size:${fs}mm">${cells}</div>`;
+  },
+  color(p){
+    const f=p.bw?'filter:grayscale(1) contrast(1.5) brightness(1.05)':'';
+    return `${p.title?`<div class="hd" style="text-align:center">${esc(p.title)}</div>`:''}
+      <div class="cimg">${imgTag(p.img,`style="${f}"`)}</div>
+      ${p.caption?`<div class="cap">${esc(p.caption)}</div>`:''}`;
+  },
+  story(p){
+    return `${p.title?`<div class="hd">${esc(p.title)}</div>`:''}
+      <div class="cimg" style="flex:0 0 ${p.text?'135mm':'auto'};${p.text?'':'flex:1 1 auto'}">${imgTag(p.img)}</div>
+      <div class="sty" style="font-size:${Math.max(4,Math.min(10,+p.size||6))}mm">${esc(p.text)}</div>`;
+  },
+  lines(p){
+    const n=Math.max(1,Math.min(9,+p.n||9));
+    return `<div class="hd">${esc(p.heading)}</div>
+      ${p.note?`<div class="nm"><span>${esc(p.note)}</span></div>`:''}
+      ${Array.from({length:n},()=>traceRow('')).join('')}`;
+  }
+};
+
+function pageHTML(p,i){
+  const s=S.settings;
+  const foot=(s.brand||s.nums&&p.type!=='cover')?`<div class="ft"><span>${esc(s.brand)}</span><span>${s.nums&&p.type!=='cover'?bn(i+1):''}</span></div>`:'';
+  const wm=s.wm?`<div class="wm">${esc(s.wmText||'নমুনা')}</div>`:'';
+  return `<section class="pg ${p.type}${i===sel?' sel':''}" data-i="${i}">${R[p.type](p)}${foot}${wm}</section>`;
+}
+function renderAll(){
+  applySettings();
+  $('#pages').innerHTML=S.pages.map(pageHTML).join('')||'<div class="empty">বাম পাশ থেকে পাতা যোগ করুন</div>';
+  renderList(); renderForm();
+}
+function renderPage(i){
+  const el=document.querySelector(`.pg[data-i="${i}"]`); if(!el)return;
+  el.outerHTML=pageHTML(S.pages[i],i);
+}
+function applySettings(){
+  const s=S.settings, r=document.documentElement.style;
+  r.setProperty('--accent',s.accent); r.setProperty('--font',s.font);
+  $('#sTitle').value=s.title; $('#sBrand').value=s.brand; $('#sAccent').value=s.accent; $('#sFont').value=s.font;
+  $('#sNums').checked=s.nums; $('#sWm').checked=s.wm; $('#sWmText').value=s.wmText;
+}
+
+/* ---------- list ---------- */
+function label(p){
+  switch(p.type){
+    case 'cover':return p.title;
+    case 'letter':return `${p.letter} — ${p.word}`;
+    case 'count':return `${bn(p.n)} — ${NW[p.n]||''}`;
+    case 'math':return `${p.heading} (${bn(p.min)}–${bn(p.max)})`;
+    case 'color':return p.title||'কালারিং';
+    case 'story':return p.title||(p.text||'').slice(0,18)||'গল্প';
+    default:return p.heading;
+  }
+}
+function renderList(){
+  $('#list').innerHTML=S.pages.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}"><span class="n">${bn(i+1)}</span><span class="t">${esc(label(p))}</span><span class="k">${KIND[p.type]}</span></li>`).join('');
+}
+function select(i,scroll){
+  if(!S.pages.length){sel=0;renderForm();return}
+  sel=Math.max(0,Math.min(S.pages.length-1,i));
+  document.querySelectorAll('.pg').forEach(e=>e.classList.toggle('sel',+e.dataset.i===sel));
+  renderList(); renderForm();
+  if(scroll){const el=document.querySelector(`.pg[data-i="${sel}"]`); if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}
+}
+
+/* ---------- form ---------- */
+function renderForm(){
+  const p=S.pages[sel], f=$('#form');
+  if(!p){f.innerHTML='<div class="empty">কোনো পাতা নেই</div>';$('#edTitle').textContent='পাতা সম্পাদনা';return}
+  $('#edTitle').textContent=`পাতা ${bn(sel+1)} — ${KIND[p.type]}`;
+  f.innerHTML=FIELDS[p.type].map(([k,lb,ty,a,b])=>{
+    const v=p[k];
+    if(ty==='text')return `<div class="f"><label>${lb}</label><input type="text" data-k="${k}" value="${esc(v)}"></div>`;
+    if(ty==='emoji')return `<div class="f"><label>${lb}</label><input type="text" data-k="${k}" value="${esc(v)}"><div class="row" style="margin-top:4px">${EMOJIS.map(e=>`<button class="btn sm" data-emoji="${e}">${e}</button>`).join('')}</div></div>`;
+    if(ty==='number')return `<div class="f"><label>${lb}</label><input type="number" data-k="${k}" min="${a}" max="${b}" value="${esc(v)}"></div>`;
+    if(ty==='textarea')return `<div class="f"><label>${lb}</label><textarea data-k="${k}">${esc(v)}</textarea></div>`;
+    if(ty==='check')return `<div class="f ck"><label><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${lb}</label></div>`;
+    if(ty==='select')return `<div class="f"><label>${lb}</label><select data-k="${k}">${a.map(([val,t])=>`<option value="${val}" ${String(val)===String(v)?'selected':''}>${t}</option>`).join('')}</select></div>`;
+    if(ty==='button')return `<div class="f"><button class="btn" data-reseed>${lb}</button></div>`;
+    if(ty==='image')return `<div class="f"><label>${lb}</label><input type="file" accept="image/*" data-img="${k}">
+      ${v?`<div class="thumb"><img src="${v}"><button class="btn sm danger" data-rmimg="${k}">ছবি সরাও</button></div>`:''}</div>`;
+    return '';
+  }).join('');
+}
+$('#form').addEventListener('input',e=>{
+  const el=e.target, k=el.dataset.k, p=S.pages[sel]; if(!k||!p)return;
+  p[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?'':+el.value):el.value;
+  if(p.type==='math'&&k==='op'&&!p._h){p.heading=p.op==='+'?'যোগ করি':p.op==='−'?'বিয়োগ করি':'যোগ-বিয়োগ করি'}
+  renderPage(sel); renderList(); save();
+});
+$('#form').addEventListener('change',async e=>{
+  const el=e.target, p=S.pages[sel];
+  if(el.dataset.k&&el.tagName==='SELECT'){
+    p[el.dataset.k]=isNaN(+el.value)||el.value===''?el.value:+el.value;
+    if(p.type==='math'&&el.dataset.k==='op'){p.heading=p.op==='+'?'যোগ করি':p.op==='−'?'বিয়োগ করি':'যোগ-বিয়োগ করি'}
+    renderPage(sel); renderList(); renderForm(); save(); return;
+  }
+  if(el.dataset.img&&el.files[0]){
+    p[el.dataset.img]=await readImg(el.files[0]);
+    renderPage(sel); renderForm(); save();
+  }
+});
+$('#form').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return; const p=S.pages[sel];
+  if(b.dataset.emoji){p.emoji=b.dataset.emoji;renderPage(sel);renderForm();save()}
+  else if(b.dataset.rmimg){p[b.dataset.rmimg]='';renderPage(sel);renderForm();save()}
+  else if(b.hasAttribute('data-reseed')){p.seed=(p.seed||1)+1;renderPage(sel);save();toast('নতুন প্রশ্ন বানানো হয়েছে')}
+});
+
+/* ---------- images ---------- */
+function readImg(file,max){
+  max=max||1400;
+  return new Promise(res=>{
+    const fr=new FileReader();
+    fr.onload=()=>{const im=new Image();im.onload=()=>{
+      const k=Math.min(1,max/Math.max(im.width,im.height));
+      const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      res(c.toDataURL('image/jpeg',.88));
+    };im.src=fr.result};
+    fr.readAsDataURL(file);
+  });
+}
+$('#bBulk').onclick=()=>$('#fBulk').click();
+$('#fBulk').onchange=async e=>{
+  const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  e.target.value='';
+  const targets=S.pages.map((p,i)=>i).filter(i=>IMG_TYPES.includes(S.pages[i].type)&&!S.pages[i].img);
+  let n=0;
+  for(let j=0;j<files.length&&j<targets.length;j++){
+    S.pages[targets[j]].img=await readImg(files[j]); n++;
+  }
+  renderAll(); save();
+  toast(n?`${bn(n)}টি ছবি বসানো হয়েছে`+(files.length>n?` (${bn(files.length-n)}টি বাড়তি, ছবি ছাড়া পাতা নেই)`:''):'ছবি ছাড়া কোনো পাতা নেই');
+};
+
+/* ---------- actions ---------- */
+$('#bAdd').onclick=()=>{
+  S.pages.splice(sel+(S.pages.length?1:0),0,DEF[$('#addType').value]());
+  sel=S.pages.length>1?sel+1:0; renderAll(); save(); select(sel,true);
+};
+$('#ctl').onclick=e=>{
+  const a=e.target.dataset.act; if(!a||!S.pages.length)return;
+  if(a==='up'&&sel>0){[S.pages[sel-1],S.pages[sel]]=[S.pages[sel],S.pages[sel-1]];sel--}
+  else if(a==='down'&&sel<S.pages.length-1){[S.pages[sel+1],S.pages[sel]]=[S.pages[sel],S.pages[sel+1]];sel++}
+  else if(a==='dup'){S.pages.splice(sel+1,0,JSON.parse(JSON.stringify(S.pages[sel])));sel++}
+  else if(a==='del'){if(!confirm('এই পাতাটি মুছে ফেলবেন?'))return;S.pages.splice(sel,1);sel=Math.max(0,sel-1)}
+  renderAll(); save(); select(sel,true);
+};
+document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{
+  const g=b.dataset.gen, add=[];
+  if(g==='vowel')VOWELS.forEach(([l,w])=>add.push({...DEF.letter(),letter:l,word:w}));
+  if(g==='cons')CONS.forEach(([l,w])=>add.push({...DEF.letter(),letter:l,word:w}));
+  if(g==='nums')for(let n=1;n<=20;n++)add.push({...DEF.count(),n,emoji:EMOJIS[n%EMOJIS.length]});
+  if(g==='math'){
+    [['+',1,9,'যোগ করি'],['+',5,20,'যোগ করি'],['−',1,9,'বিয়োগ করি'],['−',5,20,'বিয়োগ করি'],['mix',10,50,'যোগ-বিয়োগ করি']]
+      .forEach(([op,min,max,heading],i)=>add.push({...DEF.math(),op,min,max,heading,seed:i+1,cols:max>20?2:2}));
+  }
+  const at=S.pages.length;
+  S.pages.push(...add); sel=at; renderAll(); save(); select(at,true);
+  toast(`${bn(add.length)}টি পাতা যোগ হয়েছে — এবার "একসাথে ছবি বসাও" চাপুন`);
+});
+$('#list').onclick=e=>{const li=e.target.closest('li');if(li)select(+li.dataset.i,true)};
+$('#pages').addEventListener('click',e=>{const pg=e.target.closest('.pg');if(pg&&+pg.dataset.i!==sel)select(+pg.dataset.i,false)});
+
+/* settings */
+[['#sTitle','title'],['#sBrand','brand'],['#sAccent','accent'],['#sFont','font'],['#sWmText','wmText']].forEach(([id,k])=>{
+  $(id).addEventListener('input',e=>{S.settings[k]=e.target.value;applyCss();rerenderPages();save()});
+});
+[['#sNums','nums'],['#sWm','wm']].forEach(([id,k])=>$(id).addEventListener('change',e=>{S.settings[k]=e.target.checked;rerenderPages();save()}));
+function applyCss(){const r=document.documentElement.style;r.setProperty('--accent',S.settings.accent);r.setProperty('--font',S.settings.font)}
+function rerenderPages(){$('#pages').innerHTML=S.pages.map(pageHTML).join('')}
+
+$('#zoom').oninput=e=>{$('#pages').style.zoom=e.target.value/100};
+$('#bPrint').onclick=()=>{ if(!S.pages.length)return toast('আগে পাতা যোগ করুন'); document.title=S.settings.title||'book'; window.print(); };
+
+/* save / load */
+$('#bSave').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(S.settings.title||'book')+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('প্রজেক্ট ফাইল ডাউনলোড হয়েছে');
+};
+$('#bLoad').onclick=()=>$('#fLoad').click();
+$('#fLoad').onchange=e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d.pages||!d.settings)throw 0;S=d;sel=0;renderAll();save();toast('প্রজেক্ট খোলা হয়েছে')}catch(_){toast('ফাইলটি পড়া যায়নি')}};
+  fr.readAsText(f);
+};
+$('#bNew').onclick=()=>{if(!confirm('নতুন বই শুরু করবেন? সেভ না করা কাজ হারিয়ে যাবে।'))return;S=freshBook();S.pages=[];sel=0;renderAll();save()};
+
+/* autosave */
+let tm;
+function save(){clearTimeout(tm);tm=setTimeout(()=>{try{localStorage.setItem('kidsbook-v1',JSON.stringify(S))}catch(_){}},500)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)}
+
+try{const d=JSON.parse(localStorage.getItem('kidsbook-v1')||'null');if(d&&d.pages&&d.settings){S=d}}catch(_){}
+renderAll();
+window.__S=()=>S;
+})();
+</script>
+</body>
+</html>
